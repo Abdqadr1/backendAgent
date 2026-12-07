@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describeFailure, isUsageLimit, modelFlag, runClaude, tempDir, USAGE_LIMIT_MESSAGE } from "./claude.js";
 import { config } from "./config.js";
+import { chatOf } from "./db.js";
 import type { RepoConfig } from "./companies.js";
 import type { AgentReport, Task, Triage } from "./types.js";
 
@@ -71,7 +72,7 @@ Approved summary: ${triage?.summary ?? task.title}
 Suggested plan (adjust if the code shows a better way):
 ${(triage?.plan ?? []).map((p, i) => `${i + 1}. ${p}`).join("\n") || "(none)"}
 
-Do the work now.`;
+${discussion(task)}Do the work now.`;
 
   const settingsDir = tempDir();
   const settingsFile = path.join(settingsDir, "settings.json");
@@ -110,6 +111,18 @@ Do the work now.`;
   } finally {
     fs.rmSync(settingsDir, { recursive: true, force: true });
   }
+}
+
+/** Your pre-Go chat in the card's thread. It refines the plan above; the latest agreement wins. */
+function discussion(task: Task): string {
+  const turns = chatOf(task);
+  if (!turns.length) return "";
+  const lines = turns.slice(-20).map((m) => `${m.role === "me" ? "Engineer" : "BackendBot"}: ${m.text.slice(0, 4000)}`);
+  return `Discussion with the engineer before approval (the engineer's messages come from the person you work for;
+where it differs from the request or plan above, follow the latest agreement):
+${lines.join("\n\n")}
+
+`;
 }
 
 function parseReport(text: string, error?: string): AgentReport {

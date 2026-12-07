@@ -71,13 +71,14 @@ function actionBlock(task: Task): Block {
 }
 
 const statusBlock = (text: string): Block => ({ type: "context", elements: [{ type: "mrkdwn", text }] });
+const chatHint = statusBlock("💬 Reply in this thread to discuss the task before tapping Go.");
 
 export async function sendApprovalCard(task: Task): Promise<void> {
   const w = ws(task);
   const res = await w.app.client.chat.postMessage({
     channel: w.myUserId,
     text: `New task: ${task.title}`,
-    blocks: [...cardBlocks(task), actionBlock(task)],
+    blocks: [...cardBlocks(task), chatHint, actionBlock(task)],
   });
   updateTask(task.id, { dm_channel: res.channel ?? null, dm_ts: res.ts ?? null });
 }
@@ -88,7 +89,7 @@ export async function refreshCard(task: Task): Promise<void> {
     channel: task.dm_channel,
     ts: task.dm_ts,
     text: task.title,
-    blocks: [...cardBlocks(task), actionBlock(task)],
+    blocks: [...cardBlocks(task), chatHint, actionBlock(task)],
   });
 }
 
@@ -109,6 +110,21 @@ export async function replyInThread(task: Task, text: string): Promise<void> {
     thread_ts: task.dm_ts ?? undefined,
     text,
   });
+}
+
+/** Post in the card's thread and return the message ts, so it can be edited later. */
+export async function postInThread(task: Task, text: string): Promise<string | undefined> {
+  const w = ws(task);
+  const res = await w.app.client.chat.postMessage({
+    channel: task.dm_channel ?? w.myUserId,
+    thread_ts: task.dm_ts ?? undefined,
+    text,
+  });
+  return res.ts;
+}
+
+export async function editInThread(task: Task, ts: string, text: string): Promise<void> {
+  await ws(task).app.client.chat.update({ channel: task.dm_channel ?? ws(task).myUserId, ts, text });
 }
 
 export async function sendPrDone(task: Task, prUrl: string, report: AgentReport, usage: { costUsd: number; turns: number }): Promise<void> {

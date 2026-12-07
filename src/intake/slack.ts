@@ -1,5 +1,6 @@
 import { getCompany, getRepo } from "../companies.js";
-import { getTask, insertTask, taskForJiraKey, updateTask } from "../db.js";
+import { onChatMessage, dropChatClone } from "../chat.js";
+import { getTask, insertTask, taskForCard, taskForJiraKey, updateTask } from "../db.js";
 import { refreshCard, setCardStatus } from "../notify.js";
 import { onNewTask } from "../pipeline.js";
 import { notifyWorkspace, type Workspace } from "../slackApps.js";
@@ -29,6 +30,12 @@ export function registerSlackIntake(ws: Workspace): void {
   ws.app.event("message", async ({ event }) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const e = event as any;
+    // Your reply in the thread of one of this workspace's task cards: chat about that task.
+    if (!e.subtype && e.text && e.user === me && e.channel_type === "im" && e.thread_ts) {
+      const task = taskForCard(e.channel, e.thread_ts);
+      if (task && notifyWorkspace(task.company) === ws) onChatMessage(task.id, String(e.text));
+      return;
+    }
     if (e.subtype || !e.text || e.user === me || e.bot_id) return;
     const isDmToMe = e.channel_type === "im";
     if (!isDmToMe && !String(e.text).includes(`<@${me}>`)) return;
@@ -90,6 +97,7 @@ export function registerSlackActions(ws: Workspace): void {
       return;
     }
     updateTask(task.id, { status: "approved", error: null });
+    dropChatClone(task);
     await setCardStatus(getTask(task.id)!, "⏳ Queued, starting soon…");
     enqueue(task.id);
   });
@@ -100,6 +108,7 @@ export function registerSlackActions(ws: Workspace): void {
     const task = owns(body, (action as any).value);
     if (!task) return;
     updateTask(task.id, { status: "skipped" });
+    dropChatClone(task);
     await setCardStatus(getTask(task.id)!, "⏭️ Skipped");
   });
 

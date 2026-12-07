@@ -27,6 +27,7 @@ export interface Task {
   dm_channel: string | null;
   dm_ts: string | null;
   cost_usd: number;
+  chat: string | null;      // JSON of ChatTurn[]: your pre-Go discussion in the card's thread
   created_at: string;
   updated_at: string;
 }
@@ -40,6 +41,11 @@ export interface Triage {
   summary: string;     // one sentence: what is being asked
   plan: string[];      // short steps
   questions: string[]; // what's unclear
+}
+
+export interface ChatTurn {
+  role: "me" | "claude";
+  text: string;
 }
 
 export interface AgentReport {

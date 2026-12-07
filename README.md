@@ -96,6 +96,10 @@ Remove or comment out `CLAUDE_CODE_OAUTH_TOKEN`, then run `docker compose restar
 
 ## Day to day
 - Every task gets one DM card. Progress, the PR link, test results, assumptions and questions go in its thread.
+- **Discuss before Go:** reply in the card's thread. Claude answers with the request, the plan and a read-only
+  copy of the repo in view, so you can ask things like "where is this handled?" or say "skip the migration, just
+  add the endpoint". If the discussion changes the plan, summary or repo, the card is updated (✏️). When you tap
+  Go, the coding agent gets the whole discussion. Chat works until Go. After the PR is open, comment on the PR instead.
 - **Wrong repo?** Change it in the dropdown before tapping Go.
 - **Failed?** The reason is in the thread, and the workspace is kept under `data/work/companya/` for
   inspection. Tap **Go** to retry.
@@ -180,6 +184,7 @@ src/
   intake/slack.ts   mention capture + Go/Skip/repo buttons
   intake/jira.ts    Jira polling
   triage.ts         coding? which repo? plan?
+  chat.ts           replies in a card's thread: read-only Q&A on the repo, updates the card
   pipeline.ts       triage → DM card (→ auto-start)
   worker.ts         clone → branch → agent → push → PR
   claude.ts         runs `claude -p`: clean env, timeout, usage-limit detection, startup self-test
